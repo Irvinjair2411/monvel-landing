@@ -233,7 +233,9 @@
     var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Entendido'; b.setAttribute('aria-label', 'Cerrar el aviso de analítica');
     b.addEventListener('click', function () { guardarLocal('localStorage', 'mv_aviso_ok', '1'); d.parentNode.removeChild(d); });
     d.appendChild(b);
-    document.body.appendChild(d);
+    // GRAF51: va arriba del encabezado, en el flujo de la página, para no tapar nada de la primera pantalla.
+    var cab = document.querySelector('body > .header');
+    if (cab) document.body.insertBefore(d, cab); else document.body.insertBefore(d, document.body.firstChild);
   }
   avisoDiscreto();
   marcarEnlacesWa();
