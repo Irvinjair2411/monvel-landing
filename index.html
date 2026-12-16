@@ -83,6 +83,32 @@
     .btn-line { border-color: var(--wine); color: var(--wine); }
     .btn-line:hover { background: var(--wine); color: var(--paper); }
     .header .btn { min-height: 42px; padding: 0 18px; font-size: .92rem; }
+    /* PEND51C (16-dic-2026): bajo 980 px el menú se ocultaba sin dejar cómo llegar a él; ahora sale el botón ☰ y su panel cuelga del encabezado. */
+    .menu-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 44px; height: 44px; flex-shrink: 0; padding: 0; color: var(--wine); background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+    .menu-btn span { display: block; width: 20px; height: 2px; background: currentColor; border-radius: 2px; transition: transform .2s, opacity .2s; }
+    .menu-btn[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .menu-btn[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+    .menu-btn[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .mobile-panel { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 6px 20px 14px; background: var(--paper); border-bottom: 1px solid var(--line); box-shadow: 0 18px 30px rgba(37, 6, 14, .14); overflow-y: auto; overscroll-behavior: contain; }
+    .mobile-panel.open { display: block; }
+    .mobile-panel a { display: flex; align-items: center; min-height: 48px; padding: 0 4px; color: var(--wine-deep); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--line); }
+    .mobile-panel a:last-child { border-bottom: 0; }
+    .mobile-panel a:hover { color: var(--wine); background: var(--ivory); }
+    .header .btn { white-space: nowrap; flex-shrink: 0; }
+    @media (max-width: 420px) {
+      .header-inner { gap: 10px; }
+      .header .btn { padding: 0 14px; font-size: .88rem; }
+    }
+    @media (max-width: 380px) {
+      .header-inner { gap: 8px; }
+      .header .btn { padding: 0 12px; font-size: .84rem; }
+      .brand { gap: 8px; }
+      .brand strong { letter-spacing: .08em; }
+    }
+    /* En los teléfonos más angostos (320 px) no caben marca, botón y ☰: queda el logo y «MONVEL» se lee igual con el lector de pantalla. */
+    @media (max-width: 339px) {
+      .brand strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    }
 
     /* Portada */
     .hero { background: radial-gradient(900px 500px at 85% -10%, rgba(214, 169, 68, .22), transparent 60%), linear-gradient(160deg, var(--wine-deep), var(--wine-dark)); color: var(--ivory); padding: 56px 0 72px; overflow: hidden; }
@@ -190,6 +216,7 @@
     }
     @media (min-width: 980px) {
       .nav { display: flex; }
+      .menu-btn, .mobile-panel, .mobile-panel.open { display: none; }
       .hero { padding: 80px 0 96px; }
       .hero-grid { grid-template-columns: 1.05fr .95fr; gap: 56px; }
       .grid3 { grid-template-columns: repeat(3, 1fr); }
@@ -273,7 +300,11 @@
         <a href="#producto">Beneficios</a><a href="#pantallas">Así se ve</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a>
       </nav>
       <a class="btn btn-wine" data-clic="demo" href="https://aula.monvel.mx/aula/invitado-html" target="_blank" rel="noopener">Pruébalo gratis</a>
+      <button class="menu-btn" id="menuButton" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobilePanel"><span></span><span></span><span></span></button>
     </div>
+    <nav class="mobile-panel" id="mobilePanel" aria-label="Menú">
+      <a href="#producto">Beneficios</a><a href="#pantallas">Así se ve</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a>
+    </nav>
   </header>
 
   <main id="contenido">
@@ -455,6 +486,26 @@
     (function () {
       function ir() { if (/^#privacidad(-chat)?$/.test(location.hash)) location.replace('aviso-privacidad.html'); }
       ir(); window.addEventListener('hashchange', ir);
+    })();
+    // PEND51C: el menú ☰ del celular. Abre y cierra con el botón; se cierra al elegir una sección, con Escape, al tocar fuera
+    // o al pasar a escritorio. El panel nunca pasa del borde de abajo de la pantalla (se desplaza por dentro).
+    (function () {
+      var b = document.getElementById('menuButton'), p = document.getElementById('mobilePanel');
+      if (!b || !p) return;
+      function abierto() { return p.classList.contains('open'); }
+      function alto() { p.style.maxHeight = Math.max(160, window.innerHeight - p.parentNode.getBoundingClientRect().bottom - 8) + 'px'; }
+      function poner(si, foco) {
+        p.classList.toggle('open', si);
+        b.setAttribute('aria-expanded', si ? 'true' : 'false');
+        b.setAttribute('aria-label', si ? 'Cerrar menú' : 'Abrir menú');
+        if (si) alto();
+        if (!si && foco) b.focus();
+      }
+      b.addEventListener('click', function () { poner(!abierto(), false); });
+      p.addEventListener('click', function (e) { if (e.target.closest('a')) poner(false, false); });
+      document.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && abierto()) poner(false, true); });
+      document.addEventListener('click', function (e) { if (abierto() && !p.contains(e.target) && !b.contains(e.target)) poner(false, false); });
+      window.addEventListener('resize', function () { if (!abierto()) return; if (window.innerWidth >= 980) poner(false, false); else alto(); });
     })();
   </script>
   <script src="asistente.js" defer></script>
